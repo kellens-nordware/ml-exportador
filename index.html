@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exportador de Produtos — Mercado Livre</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #e0e0e0;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 40px;
+            width: 95%;
+            max-width: 700px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .logo h1 {
+            font-size: 1.8rem;
+            background: linear-gradient(90deg, #ffe600, #f5c518);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .logo p {
+            color: #aaa;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #ccc;
+            font-size: 0.95rem;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.07);
+            color: #fff;
+            font-size: 1rem;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            outline: none;
+        }
+
+        .input-group input:focus {
+            border-color: #ffe600;
+            box-shadow: 0 0 0 3px rgba(255, 230, 0, 0.15);
+        }
+
+        .input-group input::placeholder { color: #666; }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #ffe600, #f5c518);
+            color: #1a1a2e;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 230, 0, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-download {
+            background: linear-gradient(135deg, #00c853, #00e676);
+            color: #1a1a2e;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .btn-download:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 200, 83, 0.3);
+        }
+
+        .progress-area {
+            margin-top: 25px;
+            display: none;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #ffe600, #f5c518);
+            border-radius: 4px;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .progress-text {
+            font-size: 0.85rem;
+            color: #aaa;
+            text-align: center;
+        }
+
+        .log-area {
+            margin-top: 20px;
+            max-height: 250px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .log-area::-webkit-scrollbar { width: 6px; }
+        .log-area::-webkit-scrollbar-track { background: transparent; }
+        .log-area::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 3px; }
+
+        .log-entry {
+            padding: 6px 12px;
+            border-radius: 6px;
+            margin-bottom: 4px;
+            font-size: 0.85rem;
+            font-family: 'Consolas', 'Courier New', monospace;
+        }
+
+        .log-info { background: rgba(33, 150, 243, 0.1); color: #64b5f6; }
+        .log-success { background: rgba(76, 175, 80, 0.1); color: #81c784; }
+        .log-error { background: rgba(244, 67, 54, 0.1); color: #ef5350; }
+        .log-warn { background: rgba(255, 193, 7, 0.1); color: #ffd54f; }
+
+        .stats {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .stats h3 {
+            font-size: 1rem;
+            margin-bottom: 12px;
+            color: #ffe600;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: #999;
+            margin-top: 4px;
+        }
+
+        .help-text {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 193, 7, 0.05);
+            border: 1px solid rgba(255, 193, 7, 0.15);
+            border-radius: 10px;
+            font-size: 0.8rem;
+            color: #aaa;
+            line-height: 1.6;
+        }
+
+        .help-text a {
+            color: #ffe600;
+            text-decoration: none;
+        }
+
+        .help-text a:hover { text-decoration: underline; }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(26, 26, 46, 0.3);
+            border-top-color: #1a1a2e;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        @media (max-width: 600px) {
+            .container { padding: 25px; }
+            .logo h1 { font-size: 1.4rem; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="logo">
+        <h1>Exportador de Produtos</h1>
+        <p>Mercado Livre — Exportar anúncios ativos para Excel</p>
+    </div>
+
+    <div class="input-group">
+        <label for="token">🔑 Access Token</label>
+        <input type="password" id="token" placeholder="Cole seu Access Token do Mercado Livre aqui...">
+    </div>
+
+    <button class="btn btn-primary" id="btnExport" onclick="startExport()">
+        Exportar Produtos
+    </button>
+
+    <button class="btn btn-download" id="btnDownload" onclick="downloadFile()">
+        ⬇️ Baixar Planilha (.xlsx)
+    </button>
+
+    <div class="progress-area" id="progressArea">
+        <div class="progress-bar-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <div class="progress-text" id="progressText">Iniciando...</div>
+    </div>
+
+    <div class="log-area" id="logArea"></div>
+
+    <div class="stats" id="statsArea">
+        <h3>📊 Resumo da Exportação</h3>
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-value" id="statTotal">0</div>
+                <div class="stat-label">Total de Linhas</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="statProducts">0</div>
+                <div class="stat-label">Produtos</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="statWithVar">0</div>
+                <div class="stat-label">Com Variação</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="statAttrs">0</div>
+                <div class="stat-label">Atributos Únicos</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="help-text">
+        <strong>Como obter o Access Token:</strong><br>
+        1. Acesse <a href="https://developers.mercadolivre.com.br/" target="_blank">developers.mercadolivre.com.br</a><br>
+        2. Crie ou acesse sua aplicação<br>
+        3. Gere um token OAuth com as permissões necessárias (read)<br>
+        4. Cole o token acima e clique em Exportar
+    </div>
+</div>
+
+<script>
+const BASE_URL = "https://api.mercadolibre.com";
+const MULTIGET_BATCH = 20;
+const SEARCH_LIMIT = 50;
+
+let generatedWorkbook = null;
+
+function getHeaders(token) {
+    return { "Authorization": `Bearer ${token}` };
+}
+
+function log(msg, type = "info") {
+    const area = document.getElementById("logArea");
+    area.style.display = "block";
+    const entry = document.createElement("div");
+    entry.className = `log-entry log-${type}`;
+    entry.textContent = msg;
+    area.appendChild(entry);
+    area.scrollTop = area.scrollHeight;
+}
+
+function setProgress(pct, text) {
+    document.getElementById("progressBar").style.width = pct + "%";
+    document.getElementById("progressText").textContent = text;
+}
+
+function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function checkToken(token) {
+    const r = await fetch(`${BASE_URL}/users/me`, { headers: getHeaders(token) });
+    if (r.status === 401) throw new Error("Token inválido ou expirado.");
+    if (!r.ok) throw new Error(`Erro ao validar token: ${r.status}`);
+    const data = await r.json();
+    return { userId: data.id, nickname: data.nickname || "" };
+}
+
+async function fetchAllItemIds(userId, token) {
+    const ids = [];
+    let offset = 0;
+
+    while (true) {
+        const params = new URLSearchParams({
+            limit: SEARCH_LIMIT,
+            offset: offset,
+            status: "active"
+        });
+        const r = await fetch(
+            `${BASE_URL}/users/${userId}/items/search?${params}`,
+            { headers: getHeaders(token) }
+        );
+        if (r.status === 401) throw new Error("Token expirou durante a busca.");
+        if (!r.ok) throw new Error(`Erro na busca: ${r.status}`);
+
+        const data = await r.json();
+        const results = data.results || [];
+        ids.push(...results);
+
+        log(`🔍 IDs encontrados: ${ids.length}`);
+        setProgress(0, `Buscando IDs... (${ids.length} encontrados)`);
+
+        if (results.length < SEARCH_LIMIT) break;
+        offset += SEARCH_LIMIT;
+        await sleep(300);
+    }
+
+    return ids;
+}
+
+async function fetchItemsDetail(itemIds, token) {
+    const rows = [];
+    const allAttrNames = new Map();
+    const total = itemIds.length;
+    let processed = 0;
+
+    for (let i = 0; i < total; i += MULTIGET_BATCH) {
+        const batch = itemIds.slice(i, i + MULTIGET_BATCH);
+        const idsParam = batch.join(",");
+
+        const r = await fetch(
+            `${BASE_URL}/items?ids=${idsParam}`,
+            { headers: getHeaders(token) }
+        );
+        if (r.status === 401) throw new Error("Token expirou durante o detalhamento.");
+        if (!r.ok) throw new Error(`Erro ao detalhar itens: ${r.status}`);
+
+        const items = await r.json();
+
+        for (const entry of items) {
+            const item = entry.body || {};
+            if (!item.id) continue;
+
+            const itemId = item.id;
+            const variations = item.variations || [];
+            const hasVariation = variations.length > 0;
+
+            // Atributos do item (nível produto)
+            const itemAttributes = {};
+            for (const attr of (item.attributes || [])) {
+                const attrName = attr.name || attr.id || "";
+                const attrValue = attr.value_name || "";
+                if (attrName) {
+                    itemAttributes[attrName] = attrValue;
+                    if (!allAttrNames.has(attrName)) allAttrNames.set(attrName, true);
+                }
+            }
+
+            if (hasVariation) {
+                for (const v of variations) {
+                    const rowAttrs = { ...itemAttributes };
+
+                    for (const attr of (v.attribute_combinations || [])) {
+                        const attrName = attr.name || attr.id || "";
+                        const attrValue = attr.value_name || "";
+                        if (attrName) {
+                            rowAttrs[attrName] = attrValue;
+                            if (!allAttrNames.has(attrName)) allAttrNames.set(attrName, true);
+                        }
+                    }
+
+                    rows.push({
+                        "ID do Produto (user_product_id)": item.user_product_id || "",
+                        "Tem Variação": "Sim",
+                        "ID da Variação": v.id || "",
+                        "MLB do Produto": itemId,
+                        "MLB da Variação": `${itemId}-${v.id || ""}`,
+                        _atributos: rowAttrs
+                    });
+                }
+            } else {
+                rows.push({
+                    "ID do Produto (user_product_id)": item.user_product_id || "",
+                    "Tem Variação": "Não",
+                    "ID da Variação": "",
+                    "MLB do Produto": itemId,
+                    "MLB da Variação": "",
+                    _atributos: itemAttributes
+                });
+            }
+        }
+
+        processed += batch.length;
+        const pct = Math.round((processed / total) * 100);
+        setProgress(pct, `Detalhando itens: ${pct}% (${processed}/${total})`);
+        log(`📦 Processados: ${processed}/${total}`);
+        await sleep(200);
+    }
+
+    return { rows, attrNames: [...allAttrNames.keys()] };
+}
+
+function buildXlsx(rows, attrNames) {
+    const fixedHeaders = [
+        "ID do Produto (user_product_id)",
+        "Tem Variação",
+        "ID da Variação",
+        "MLB do Produto",
+        "MLB da Variação"
+    ];
+    const allHeaders = [...fixedHeaders, ...attrNames];
+
+    const wsData = [allHeaders];
+
+    for (const row of rows) {
+        const line = [];
+        for (const h of fixedHeaders) {
+            line.push(row[h] != null ? String(row[h]) : "");
+        }
+        const attrs = row._atributos || {};
+        for (const an of attrNames) {
+            line.push(attrs[an] != null ? String(attrs[an]) : "");
+        }
+        wsData.push(line);
+    }
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+    // Larguras das colunas
+    const colWidths = [];
+    for (let i = 0; i < fixedHeaders.length; i++) colWidths.push({ wch: 30 });
+    for (let i = 0; i < attrNames.length; i++) colWidths.push({ wch: 25 });
+    ws["!cols"] = colWidths;
+
+    // Congelar primeira linha
+    ws["!freeze"] = { xSplit: 0, ySplit: 1 };
+
+    // Auto-filtro
+    ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: wsData.length - 1, c: allHeaders.length - 1 } }) };
+
+    XLSX.utils.book_append_sheet(wb, ws, "Produtos ML");
+    return wb;
+}
+
+function downloadFile() {
+    if (!generatedWorkbook) return;
+    XLSX.writeFile(generatedWorkbook, "ml_produtos.xlsx");
+}
+
+async function startExport() {
+    const token = document.getElementById("token").value.trim();
+    if (!token) {
+        alert("Por favor, cole seu Access Token.");
+        return;
+    }
+
+    const btn = document.getElementById("btnExport");
+    const btnDownload = document.getElementById("btnDownload");
+    const progressArea = document.getElementById("progressArea");
+    const logArea = document.getElementById("logArea");
+    const statsArea = document.getElementById("statsArea");
+
+    // Reset
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Exportando...';
+    btnDownload.style.display = "none";
+    progressArea.style.display = "block";
+    logArea.style.display = "block";
+    logArea.innerHTML = "";
+    statsArea.style.display = "none";
+    generatedWorkbook = null;
+
+    try {
+        log("⏳ Validando token...");
+        setProgress(0, "Validando token...");
+        const { userId, nickname } = await checkToken(token);
+        log(`✅ Autenticado como: ${nickname} (ID: ${userId})`, "success");
+
+        log("🔍 Buscando IDs dos anúncios ativos...");
+        const itemIds = await fetchAllItemIds(userId, token);
+        log(`✅ Total de IDs encontrados: ${itemIds.length}`, "success");
+
+        if (itemIds.length === 0) {
+            log("⚠️ Nenhum anúncio ativo encontrado.", "warn");
+            btn.disabled = false;
+            btn.innerHTML = "Exportar Produtos";
+            return;
+        }
+
+        log("📦 Detalhando itens e coletando atributos...");
+        const { rows, attrNames } = await fetchItemsDetail(itemIds, token);
+
+        log(`📋 Atributos únicos encontrados: ${attrNames.length}`, "success");
+        log("📊 Gerando planilha...");
+        setProgress(100, "Gerando arquivo Excel...");
+
+        generatedWorkbook = buildXlsx(rows, attrNames);
+
+        const totalCom = rows.filter(r => r["Tem Variação"] === "Sim").length;
+        const totalSem = rows.filter(r => r["Tem Variação"] === "Não").length;
+
+        // Mostrar estatísticas
+        document.getElementById("statTotal").textContent = rows.length;
+        document.getElementById("statProducts").textContent = itemIds.length;
+        document.getElementById("statWithVar").textContent = totalCom;
+        document.getElementById("statAttrs").textContent = attrNames.length;
+        statsArea.style.display = "block";
+
+        log(`✅ Exportação concluída! ${rows.length} linhas, ${attrNames.length} atributos.`, "success");
+        setProgress(100, "Concluído!");
+
+        btnDownload.style.display = "flex";
+
+    } catch (err) {
+        log(`❌ Erro: ${err.message}`, "error");
+        setProgress(0, "Erro na exportação");
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = "Exportar Produtos";
+    }
+}
+
+// Enter para iniciar
+document.getElementById("token").addEventListener("keypress", (e) => {
+    if (e.key === "Enter") startExport();
+});
+</script>
+
+</body>
+</html>
